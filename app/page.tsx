@@ -23,7 +23,13 @@ import {
   change,
 } from "@/lib/domain";
 import { read, save } from "@/lib/db";
-import { Field, Form, DatePicker, Select } from "@/components/ui/forms";
+import {
+  CurrencyInput,
+  Field,
+  Form,
+  DatePicker,
+  Select,
+} from "@/components/ui/forms";
 import {
   BottomSheet,
   Art,
@@ -332,10 +338,9 @@ function App({ data }: { data: Data }) {
                   name="store"
                   defaultValue={s?.store ?? data.preferences.defaultStore}
                 />
-                <Field
+                <CurrencyInput
                   title="Orçamento (R$)"
                   name="budget"
-                  inputMode="decimal"
                   defaultValue={fmt(s?.budget)}
                 />
                 <Select
@@ -427,12 +432,7 @@ function App({ data }: { data: Data }) {
                     Estimativa<strong>{brl(total(s.items))}</strong>
                   </span>
                 </div>
-                <Field
-                  title="Valor pago (R$)"
-                  required
-                  name="paid"
-                  inputMode="decimal"
-                />
+                <CurrencyInput title="Valor pago (R$)" required name="paid" />
                 <Payment />
               </Form>
             )}

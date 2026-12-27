@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "./button";
-import { decimal, fmt, dayLabel, localDay } from "@/lib/domain";
+import { decimal, fmt, dayLabel, localDay, maxMoneyCents } from "@/lib/domain";
 import { InlineAlert, IconButton } from "./feedback";
 type InputProps = React.ComponentProps<"input">;
 export function Form({
@@ -81,19 +81,29 @@ export function Form({
     </form>
   );
 }
-export function Input({ title, type, children, ...props }: InputProps) {
+export function Input({
+  title,
+  type,
+  children,
+  afterInput,
+  id: inputId,
+  ...props
+}: InputProps & { afterInput?: React.ReactNode }) {
   const [err, set] = useState("");
   const id = useId();
   return (
-    <label className="field">
-      {title?.replace(" (R$)", "")}
+    <div className="field">
+      {title && (
+        <label htmlFor={inputId ?? id}>{title.replace(" (R$)", "")}</label>
+      )}
       <span className="control">
         {children}
         <input
+          id={inputId ?? id}
           aria-label={title}
           type={type}
           aria-invalid={!!err}
-          aria-describedby={err ? id : undefined}
+          aria-describedby={err ? id + "-error" : undefined}
           maxLength={160}
           pattern={props.required && !props.inputMode ? ".*\\S.*" : undefined}
           {...props}
@@ -104,7 +114,8 @@ export function Input({ title, type, children, ...props }: InputProps) {
                 ? e.currentTarget.validationMessage
                 : !e.currentTarget.value
                   ? "Preencha este campo."
-                  : props.inputMode === "decimal"
+                  : props.inputMode === "decimal" ||
+                      props.inputMode === "numeric"
                     ? "Confira o valor e as casas decimais."
                     : "Confira este campo.",
             );
@@ -114,35 +125,101 @@ export function Input({ title, type, children, ...props }: InputProps) {
             set("");
           }}
         />
+        {afterInput}
       </span>
       {err && (
-        <span role="alert" id={id}>
+        <span role="alert" id={id + "-error"}>
           {err}
         </span>
       )}
-    </label>
+    </div>
   );
 }
+function digitsOnly(text: string) {
+  return text.replace(/\D/g, "");
+}
+
+function pastedMoney(text: string) {
+  const trimmed = text.trim();
+  if (/^\d+$/.test(trimmed)) return trimmed;
+  const amount = trimmed.replace(/^R\$\s*/, "");
+  if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(amount)) return null;
+  const [whole, cents = ""] = amount.replace(/\./g, "").split(",");
+  return whole + cents.padEnd(2, "0");
+}
+
 export function CurrencyInput({
   onValueChange,
   ...props
 }: InputProps & { onValueChange?: (v: string) => void }) {
   const [value, set] = useState(String(props.defaultValue ?? ""));
-  const update = (v: string) => {
-    set(v);
-    onValueChange?.(v);
-  };
+  function update(
+    input: HTMLInputElement,
+    digits: string,
+    right: number,
+    beforeComma = false,
+  ) {
+    const cents = Number(digits);
+    const next = cents > maxMoneyCents ? value : digits ? fmt(cents) : "";
+    // Measure from the right so the generated comma and leading zeros do not move the edit.
+    let caret = next.length;
+    while (caret > 0 && right > 0) {
+      caret--;
+      if (next[caret] !== ",") right--;
+    }
+    if (beforeComma && next[caret - 1] === ",") caret--;
+    input.value = next;
+    input.setSelectionRange(caret, caret);
+    set(next);
+    onValueChange?.(next);
+  }
   return (
     <Input
       {...props}
       defaultValue={undefined}
       value={value}
       placeholder="0,00"
-      inputMode="decimal"
-      pattern="[0-9]{1,7}(,[0-9]{0,2})?"
-      onChange={(e) => update(e.target.value.replace(".", ","))}
-      onBlur={() => {
-        if (/^\d{1,7}(,\d{0,2})?$/.test(value)) update(fmt(decimal(value)));
+      inputMode="numeric"
+      pattern="[0-9]{1,7},[0-9]{2}"
+      onChange={(event) => {
+        const input = event.currentTarget;
+        const raw = input.value;
+        let digits = digitsOnly(raw);
+        const edit = (event.nativeEvent as InputEvent).inputType;
+        const deleting = edit?.startsWith("delete");
+        let right = digitsOnly(
+          raw.slice(input.selectionStart ?? raw.length),
+        ).length;
+        // If only the comma was deleted, remove the adjacent digit instead.
+        const removedComma =
+          deleting &&
+          raw.length === value.length - 1 &&
+          digits === digitsOnly(value);
+        if (removedComma) {
+          const index =
+            digits.length - right - (edit === "deleteContentBackward" ? 1 : 0);
+          digits = digits.slice(0, index) + digits.slice(index + 1);
+          if (edit !== "deleteContentBackward") right--;
+        }
+        update(
+          input,
+          deleting && Number(digits) === 0 ? "" : digits,
+          right,
+          removedComma && edit === "deleteContentBackward",
+        );
+      }}
+      onPaste={(event) => {
+        event.preventDefault();
+        const input = event.currentTarget;
+        const paste = pastedMoney(event.clipboardData.getData("text"));
+        if (paste === null) return;
+        const left = digitsOnly(
+          value.slice(0, input.selectionStart ?? value.length),
+        );
+        const right = digitsOnly(
+          value.slice(input.selectionEnd ?? value.length),
+        );
+        update(input, left + paste + right, right.length);
       }}
     >
       <span>R$</span>
@@ -150,11 +227,7 @@ export function CurrencyInput({
   );
 }
 export function Field(props: InputProps) {
-  return props.title?.includes("(R$)") ? (
-    <CurrencyInput {...props} />
-  ) : (
-    <Input {...props} />
-  );
+  return <Input {...props} />;
 }
 export function SearchField({
   value,
@@ -259,9 +332,6 @@ export function QuantityStepper({
   const title = unit ? "Quantidade (" + unit + ")" : "Quantidade";
   return (
     <div className="step">
-      <IconButton title="Diminuir quantidade" onClick={() => shift(-1)}>
-        <Minus />
-      </IconButton>
       <Input
         title={title}
         name="qty"
@@ -270,10 +340,16 @@ export function QuantityStepper({
         pattern={unit === "un" ? "[0-9]{1,4}" : "[0-9]{1,4}(,[0-9]{0,3})?"}
         value={value}
         onChange={(e) => update(e.target.value.replace(".", ","))}
-      />
-      <IconButton title="Aumentar quantidade" onClick={() => shift(1)}>
-        <Plus />
-      </IconButton>
+        afterInput={
+          <IconButton title="Aumentar quantidade" onClick={() => shift(1)}>
+            <Plus size={18} strokeWidth={1.7} />
+          </IconButton>
+        }
+      >
+        <IconButton title="Diminuir quantidade" onClick={() => shift(-1)}>
+          <Minus size={18} strokeWidth={1.7} />
+        </IconButton>
+      </Input>
     </div>
   );
 }

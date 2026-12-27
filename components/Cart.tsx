@@ -433,7 +433,6 @@ export function ItemForm({
           onValueChange={setPrice}
           title="Preço normal (R$)"
           required
-          inputMode="decimal"
           name="price"
           defaultValue={fmt(i?.price ?? r?.price)}
         />
@@ -512,7 +511,6 @@ export function ItemForm({
                   title="Oferta (R$)"
                   name="promo"
                   required
-                  inputMode="decimal"
                   defaultValue={fmt(i?.promo ?? r?.promo)}
                 />
                 <Field

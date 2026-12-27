@@ -141,7 +141,18 @@ test("should_show_exact_subtotal_when_stepping_and_discounting", async ({
   await page.locator("[name=discount]").fill("9,00");
   await button(page, "Confirmar e adicionar").click();
   await expect(page.getByText("O desconto supera o subtotal.")).toBeVisible();
-  await page.locator("[name=discount]").fill("0,50");
+  await page.locator("[name=discount]").selectText();
+  await page.locator("[name=discount]").pressSequentially("50");
+  await page
+    .getByRole("switch", { name: "Aplicar oferta se atingir o mínimo" })
+    .check();
+  const offer = page.locator("[name=promo]");
+  await offer.pressSequentially("440");
+  await expect(offer).toHaveValue("4,40");
+  await page.locator("[name=minimum]").fill("2");
+  await page
+    .getByRole("checkbox", { name: "Verifiquei as demais condições da oferta" })
+    .check();
   await expect(page.locator(".subtotal")).toContainText("8,30");
   await page.getByText("Padaria", { exact: true }).click();
   await shot(page, "categorias");
@@ -240,7 +251,7 @@ test("should_keep_actions_visible_and_sum_paid_when_shopping", async ({
     .fill(
       "Produto com uma descrição extensa para verificar a composição no celular",
     );
-  await page.locator("[name=price]").fill("10");
+  await page.locator("[name=price]").fill("10,00");
   await page.getByText("Informações adicionais").click();
   await page.setViewportSize({ width: 320, height: 360 });
   await page.getByLabel("Marca", { exact: true }).focus();

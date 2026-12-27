@@ -3,7 +3,8 @@ export const units = ["un", "kg", "g", "L"] as const;
 const id = z.uuid();
 const text = z.string().trim().max(160);
 const name = text.min(1);
-const money = z.number().int().min(0).max(999999999);
+export const maxMoneyCents = 999_999_999;
+const money = z.number().int().min(0).max(maxMoneyCents);
 const qty = z.number().int().min(1).max(9999999);
 const product = z.strictObject({
   name,

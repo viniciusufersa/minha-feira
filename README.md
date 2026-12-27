@@ -1,10 +1,12 @@
-# Minha Feira v1.0
+# Minha Feira v1.0.1
 
 **[Abrir a aplicação HTTPS](https://minha-feira-xi.vercel.app)**
 
 No iPhone, abra o link no Safari, toque em Compartilhar e escolha Adicionar à Tela de Início. Se aparecer, ative Abrir como App da Web. Abra o ícone com internet e, em Configurações, informe o código privado do scanner. Transfira apenas o valor de SCAN_TOKEN por um gerenciador de senhas. Nunca transfira a chave do Google nem o arquivo de ambiente. Confirme a abertura em modo avião antes de sair. Para levar dados do computador ao iPhone, use a exportação e restauração descritas abaixo.
 
 Caixa pessoal em português brasileiro. O nome de exibição está em `lib/config.ts`. O identificador interno do banco permanece estável mesmo após trocar o nome.
+
+Nos campos de dinheiro, digite apenas os dígitos. Por exemplo, `1290` aparece como R$ 12,90. Também é possível colar um valor formatado em reais. Para receber esta versão no aplicativo instalado, abra-o com internet e toque em **Atualizar aplicativo** quando a opção aparecer.
 
 ## Executar no Windows
 

@@ -830,26 +830,26 @@ details[open] > summary:after {
 .extra .stack {
   padding: 8px 0 12px;
 }
-.step {
-  position: relative;
-}
 .step input {
   text-align: center;
   padding-inline: 40px;
 }
 .step button {
   position: absolute;
-  top: 25px;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   z-index: 1;
 }
 .step button:first-child {
-  left: 4px;
+  inset-inline-start: 4px;
 }
 .step button:last-child {
-  right: 4px;
-}
-.step svg {
-  width: 18px;
+  inset-inline-end: 4px;
 }
 .chips {
   display: flex;

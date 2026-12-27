@@ -38,6 +38,10 @@ test("should_persist_purchase_when_offline", async ({ page, context }) => {
     "",
   );
   await fill("Nome do item", "Banana");
+  await page.getByText("Detalhes do item").click();
+  const estimate = page.locator("[name=estimate]");
+  await estimate.pressSequentially("625");
+  await expect(estimate).toHaveValue("6,25");
   await btn("Salvar item");
   await btn("Salvar lista");
   await btn("Duplicar Semanal");
@@ -45,12 +49,13 @@ test("should_persist_purchase_when_offline", async ({ page, context }) => {
   await btn("Início");
   await btn("Iniciar feira");
   await fill("Estabelecimento", "Mercado");
-  await fill("Orçamento (R$)", "10");
+  await page.locator("[name=budget]").pressSequentially("1000");
+  await expect(page.locator("[name=budget]")).toHaveValue("10,00");
   await page.getByLabel("Lista de compras").selectOption({ label: "Semanal" });
   await btn("Começar");
   await btn("À mão");
   await fill("Produto", "Banana");
-  await fill("Preço normal (R$)", "16");
+  await page.locator("[name=price]").pressSequentially("1600");
   await page.getByLabel("Preço por").selectOption("kg");
   await fill("Quantidade (kg)", "0,500");
   await page.getByText("Informações adicionais").click();
@@ -85,13 +90,13 @@ test("should_persist_purchase_when_offline", async ({ page, context }) => {
   ).toBeVisible();
   await btn("Adicionar à mão");
   await fill("Produto", "Arroz");
-  await fill("Preço normal (R$)", "5");
+  await fill("Preço normal (R$)", "5,00");
   await btn("Confirmar e adicionar");
   await btn("Remover Arroz");
   await btn("Confirmar");
   await expect(page.getByText("Arroz")).toHaveCount(0);
   await btn("Finalizar feira");
-  await fill("Valor pago (R$)", "11,99");
+  await page.locator("[name=paid]").pressSequentially("1199");
   await fill("Forma de pagamento", "Pix");
   await btn("Concluir compra");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -107,6 +112,7 @@ test("should_persist_purchase_when_offline", async ({ page, context }) => {
   const path = await (await file).path();
   const payload = await readFile(path);
   expect(JSON.parse(payload.toString()).history[0].paid).toBe(1199);
+  expect(JSON.parse(payload.toString()).lists[0].entries[0].estimate).toBe(625);
   const input = page.locator("input[type=file]");
   await input.setInputFiles({
     name: "bad.json",
@@ -152,11 +158,16 @@ test("should_require_review_when_scan_is_uncertain", async ({ page }) => {
     await page.locator("input[type=file]").setInputFiles("public/apple.png");
   await btn("Ler com Gemini");
   await expect(page.getByText(/Duas etiquetas/)).toBeVisible();
+  const price = page.locator("[name=price]");
+  await expect(price).toHaveValue("1,23");
+  await price.selectText();
+  await price.pressSequentially("1290");
   await btn("Confirmar e adicionar");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("checkbox", { name: /Conferi/ }).check();
   await btn("Confirmar e adicionar");
   await expect(page.getByText("Maçã")).toBeVisible();
+  await expect(page.locator(".amount")).toContainText("12,90");
 });
 
 test("should_edit_and_delete_when_managing_lists", async ({ page }) => {

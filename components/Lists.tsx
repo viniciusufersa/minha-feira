@@ -9,7 +9,7 @@ import {
 } from "@/lib/domain";
 import { EmptyState, Art, Confirm } from "./ui/feedback";
 import { Button } from "./ui/button";
-import { Form, Field, QuantityStepper } from "./ui/forms";
+import { CurrencyInput, Form, Field, QuantityStepper } from "./ui/forms";
 export function Lists({
   lists,
   edit,
@@ -130,9 +130,8 @@ export function ListEditor({
           <details className="extra">
             <summary>Detalhes do item</summary>
             <div className="stack">
-              <Field
+              <CurrencyInput
                 title="Estimativa (R$)"
-                inputMode="decimal"
                 name="estimate"
                 defaultValue={fmt(entry?.estimate)}
               />
