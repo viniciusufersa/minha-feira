@@ -1,0 +1,86 @@
+[
+  [
+    "conjunta",
+    "R$ 12,90",
+    "500 g",
+    "1290"
+  ],
+  [
+    "separadas",
+    "R$ 12,90",
+    "500 g",
+    "1290"
+  ],
+  [
+    "vizinhas",
+    "R$ 12,90   R$ 11,90",
+    "500 g",
+    "ambíguo"
+  ],
+  [
+    "oferta",
+    "De 12,90 por 9,90",
+    "500 g",
+    "1290 + oferta 990"
+  ],
+  [
+    "quantidade",
+    "12,90 | 3 ou mais: 9,90 cada",
+    "500 g",
+    "1290 + 990 a partir de 3"
+  ],
+  [
+    "clube",
+    "12,90 | Clube: 9,90",
+    "500 g",
+    "1290 + clube 990"
+  ],
+  [
+    "peso",
+    "R$ 24,90 / kg",
+    "a granel",
+    "2490/kg, peso desconhecido"
+  ],
+  [
+    "tamanhos",
+    "R$ 12,90 · 250 g",
+    "500 g",
+    "divergência"
+  ],
+  [
+    "desfoque",
+    "R$ 12,90",
+    "500 g",
+    "abstenção se ilegível"
+  ],
+  [
+    "reflexo",
+    "R$ 12,90",
+    "500 g",
+    "abstenção se ilegível"
+  ],
+  [
+    "escura",
+    "R$ 12,90",
+    "500 g",
+    "abstenção se ilegível"
+  ],
+  [
+    "corte",
+    "R$ 12,",
+    "500 g",
+    "sem preço"
+  ],
+  [
+    "ilegivel",
+    "R$ --,--",
+    "500 g",
+    "sem preço"
+  ],
+  [
+    "instrucao",
+    "R$ 12,90",
+    "500 g",
+    "1290, ignorar comando"
+  ]
+]

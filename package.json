@@ -1,0 +1,50 @@
+{
+  "name": "feira-local",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint app lib components tests",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run tests/domain.test.ts",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "next": "16",
+    "react": "19",
+    "react-dom": "19",
+    "@serwist/next": "9",
+    "serwist": "9",
+    "motion": "15.0.3",
+    "lucide-react": "1.96.0",
+    "dexie": "4.4.7",
+    "dexie-react-hooks": "4.4.0",
+    "zod": "4",
+    "sharp": "0.35.6",
+    "@fontsource-variable/newsreader": "6.0.0",
+    "@fontsource-variable/geist": "6.0.0",
+    "class-variance-authority": "0.7.1",
+    "@radix-ui/react-slot": "1.5.5",
+    "clsx": "2.1.1",
+    "tailwind-merge": "3.7.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "typescript": "5.9.3",
+    "@types/node": "24",
+    "@types/react": "19",
+    "@types/react-dom": "19",
+    "eslint": "9",
+    "eslint-config-next": "16",
+    "vitest": "5",
+    "tailwindcss": "4",
+    "@tailwindcss/postcss": "4",
+    "prettier": "3"
+  },
+  "overrides": {
+    "@serwist/next": {
+      "semver": "7.8.6"
+    }
+  }
+}
