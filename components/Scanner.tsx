@@ -1,11 +1,13 @@
-import { scannerSession } from "./Settings";
-import { useState, useRef, useEffect } from "react";
-import { Camera, ScanLine, Flashlight } from "lucide-react";
 import { recognition } from "@/lib/domain";
+import { Camera, Flashlight, ScanLine } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { scannerSession } from "./Settings";
 import { Button } from "./ui/button";
-import { EmptyState, LoadingIndicator, InlineAlert } from "./ui/feedback";
-import { FilePicker, Field } from "./ui/forms";
+import { EmptyState, InlineAlert, LoadingIndicator } from "./ui/feedback";
+import { FilePicker, Input } from "./ui/forms";
+
 export type Reading = ReturnType<typeof recognition.parse>;
+
 function jpeg(source: CanvasImageSource, width: number, height: number) {
   const canvas = document.createElement("canvas");
   const scale = Math.min(1, 1600 / Math.max(width, height));
@@ -23,6 +25,7 @@ function jpeg(source: CanvasImageSource, width: number, height: number) {
     throw Error("Imagem grande demais. Aproxime a etiqueta.");
   return data;
 }
+
 async function photo(file: File) {
   if (
     !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
@@ -38,7 +41,8 @@ async function photo(file: File) {
     bitmap.close();
   }
 }
-export function ScannerViewport({
+
+function ScannerViewport({
   video,
   camera,
   add,
@@ -75,6 +79,7 @@ export function ScannerViewport({
     </div>
   );
 }
+
 export function Scanner({
   offline,
   onRead,
@@ -84,14 +89,14 @@ export function Scanner({
   onRead: (r: Reading) => void;
   manual: () => void;
 }) {
-  const [torch, light] = useState<boolean | null>(null);
+  const [torch, setTorch] = useState<boolean | null>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const [photos, set] = useState<string[]>([]),
-    [message, notify] = useState(""),
-    [busy, wait] = useState(false),
-    [camera, show] = useState(false);
-  const [unavailable, deny] = useState(false),
-    [unlock, ask] = useState(false);
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [message, notify] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [camera, setCamera] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const [unlock, setUnlock] = useState(false);
   const [code, setCode] = useState("");
   const status = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -118,12 +123,12 @@ export function Scanner({
           return;
         }
         video.current!.srcObject = stream;
-        show(true);
-        const caps = stream.getVideoTracks()[0]?.getCapabilities?.() as
+        setCamera(true);
+        const capabilities = stream.getVideoTracks()[0]?.getCapabilities?.() as
           (MediaTrackCapabilities & { torch?: boolean }) | undefined;
-        if (caps?.torch) light(false);
+        if (capabilities?.torch) setTorch(false);
       } catch {
-        deny(true);
+        setUnavailable(true);
       }
     }
     void start();
@@ -133,11 +138,13 @@ export function Scanner({
       stop();
     };
   }, []);
-  async function add(f?: File) {
+  async function add(file?: File) {
     try {
-      const v = video.current!;
-      const data = f ? await photo(f) : jpeg(v, v.videoWidth, v.videoHeight);
-      set((prev) => [...prev, data].slice(0, 2));
+      const videoElement = video.current!;
+      const data = file
+        ? await photo(file)
+        : jpeg(videoElement, videoElement.videoWidth, videoElement.videoHeight);
+      setPhotos((prev) => [...prev, data].slice(0, 2));
       notify("");
     } catch (e) {
       notify(
@@ -147,6 +154,7 @@ export function Scanner({
       );
     }
   }
+
   async function scan() {
     if (pending.current || busy) return;
     if (!navigator.onLine)
@@ -155,21 +163,21 @@ export function Scanner({
       );
     pending.current = new AbortController();
     const timer = setTimeout(() => pending.current?.abort(), 32000);
-    wait(true);
+    setBusy(true);
     notify("");
     try {
       if (unlock) {
         if (!code.trim()) return notify("Informe o código privado do scanner.");
         try {
           await scannerSession(code.trim());
-          ask(false);
+          setUnlock(false);
           setCode("");
         } catch {
           return notify("Confira o código e a conexão ou adicione à mão.");
         }
       }
       if (pending.current.signal.aborted) return;
-      const res = await fetch("/api/scan", {
+      const response = await fetch("/api/scan", {
         method: "POST",
         signal: pending.current.signal,
         headers: {
@@ -177,10 +185,10 @@ export function Scanner({
         },
         body: JSON.stringify(photos),
       });
-      const data = await res.json();
+      const data = await response.json();
       if (pending.current.signal.aborted) return;
-      if (!res.ok) {
-        if (res.status === 401) ask(true);
+      if (!response.ok) {
+        if (response.status === 401) setUnlock(true);
         notify(data.error || "Aproxime a etiqueta e tente novamente.");
         return;
       }
@@ -190,7 +198,7 @@ export function Scanner({
     } finally {
       clearTimeout(timer);
       pending.current = null;
-      wait(false);
+      setBusy(false);
     }
   }
   return (
@@ -228,7 +236,7 @@ export function Scanner({
                   await track.applyConstraints({
                     advanced: [{ torch: !torch } as MediaTrackConstraintSet],
                   });
-                  light(!torch);
+                  setTorch(!torch);
                 } catch {
                   notify(
                     "A câmera não conseguiu ajustar a luz. Tente outro ângulo.",
@@ -250,7 +258,7 @@ export function Scanner({
           <button
             className="photo between"
             key={i}
-            onClick={() => set(photos.filter((_, j) => i !== j))}
+            onClick={() => setPhotos(photos.filter((_, j) => i !== j))}
           >
             <span
               className="thumb"
@@ -266,8 +274,8 @@ export function Scanner({
             title={photos.length ? "Adicionar segunda foto" : "Escolher foto"}
             accept="image/jpeg,image/png,image/webp"
             onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void add(f);
+              const file = e.target.files?.[0];
+              if (file) void add(file);
               e.target.value = "";
             }}
           />
@@ -278,7 +286,7 @@ export function Scanner({
           </div>
         )}
         {unlock && (
-          <Field
+          <Input
             title="Código privado do scanner"
             type="password"
             autoComplete="off"

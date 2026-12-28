@@ -1,19 +1,24 @@
-import { useState, useId } from "react";
-import {
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  CalendarDays,
-  Search,
-  Plus,
-  Minus,
-  Upload,
-} from "lucide-react";
+import { ChevronDown, Minus, Plus, Search, Upload } from "lucide-react";
+import { useId, useState } from "react";
 
+import { decimal, fmt, maxMoneyCents, maxQuantity } from "@/lib/domain";
 import { Button } from "./button";
-import { decimal, fmt, dayLabel, localDay, maxMoneyCents } from "@/lib/domain";
-import { InlineAlert, IconButton } from "./feedback";
+import { IconButton, InlineAlert } from "./feedback";
+
 type InputProps = React.ComponentProps<"input">;
+
+function validatePositiveAmounts(form: HTMLFormElement) {
+  for (const input of form.querySelectorAll<HTMLInputElement>(
+    "input[name=qty],input[name=minimum],input[name=budget]",
+  )) {
+    input.setCustomValidity(
+      input.value && /^0+([,.]0*)?$/.test(input.value)
+        ? "Use um valor maior que zero."
+        : "",
+    );
+  }
+}
+
 export function Form({
   children,
   action,
@@ -27,23 +32,15 @@ export function Form({
   footer?: React.ReactNode;
   validate?: (form: HTMLFormElement) => void;
 }) {
-  const [error, set] = useState(""),
-    [busy, wait] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   return (
     <form
       noValidate
       onSubmit={async (e) => {
         e.preventDefault();
         const form = e.currentTarget;
-        for (const input of form.querySelectorAll<HTMLInputElement>(
-          "input[name=qty],input[name=minimum],input[name=budget]",
-        )) {
-          input.setCustomValidity(
-            input.value && /^0+([,.]0*)?$/.test(input.value)
-              ? "Use um valor maior que zero."
-              : "",
-          );
-        }
+        validatePositiveAmounts(form);
         validate?.(form);
         if (!form.checkValidity()) {
           const field = form.querySelector<HTMLElement>(":invalid");
@@ -52,21 +49,21 @@ export function Form({
           field?.focus();
           return;
         }
-        wait(true);
-        set("");
+        setBusy(true);
+        setError("");
         const data = new FormData(form);
         try {
           await action((k) => String(data.get(k) ?? "").trim());
-        } catch (err) {
-          set(
-            err instanceof Error &&
-              err.constructor === Error &&
-              !err.message.includes("IDB")
-              ? err.message
+        } catch (error) {
+          setError(
+            error instanceof Error &&
+              error.constructor === Error &&
+              !error.message.includes("IDB")
+              ? error.message
               : "Não foi possível salvar. Verifique os dados e tente novamente.",
           );
         } finally {
-          wait(false);
+          setBusy(false);
         }
       }}
     >
@@ -81,6 +78,7 @@ export function Form({
     </form>
   );
 }
+
 export function Input({
   title,
   type,
@@ -89,7 +87,7 @@ export function Input({
   id: inputId,
   ...props
 }: InputProps & { afterInput?: React.ReactNode }) {
-  const [err, set] = useState("");
+  const [error, setError] = useState("");
   const id = useId();
   return (
     <div className="field">
@@ -102,14 +100,14 @@ export function Input({
           id={inputId ?? id}
           aria-label={title}
           type={type}
-          aria-invalid={!!err}
-          aria-describedby={err ? id + "-error" : undefined}
+          aria-invalid={!!error}
+          aria-describedby={error ? id + "-error" : undefined}
           maxLength={160}
           pattern={props.required && !props.inputMode ? ".*\\S.*" : undefined}
           {...props}
           onInvalid={(e) => {
             e.preventDefault();
-            set(
+            setError(
               e.currentTarget.validity.customError
                 ? e.currentTarget.validationMessage
                 : !e.currentTarget.value
@@ -122,19 +120,20 @@ export function Input({
           }}
           onInput={(e) => {
             e.currentTarget.setCustomValidity("");
-            set("");
+            setError("");
           }}
         />
         {afterInput}
       </span>
-      {err && (
+      {error && (
         <span role="alert" id={id + "-error"}>
-          {err}
+          {error}
         </span>
       )}
     </div>
   );
 }
+
 function digitsOnly(text: string) {
   return text.replace(/\D/g, "");
 }
@@ -152,7 +151,7 @@ export function CurrencyInput({
   onValueChange,
   ...props
 }: InputProps & { onValueChange?: (v: string) => void }) {
-  const [value, set] = useState(String(props.defaultValue ?? ""));
+  const [value, setValue] = useState(String(props.defaultValue ?? ""));
   function update(
     input: HTMLInputElement,
     digits: string,
@@ -170,7 +169,7 @@ export function CurrencyInput({
     if (beforeComma && next[caret - 1] === ",") caret--;
     input.value = next;
     input.setSelectionRange(caret, caret);
-    set(next);
+    setValue(next);
     onValueChange?.(next);
   }
   return (
@@ -226,9 +225,7 @@ export function CurrencyInput({
     </Input>
   );
 }
-export function Field(props: InputProps) {
-  return <Input {...props} />;
-}
+
 export function SearchField({
   value,
   change,
@@ -248,12 +245,13 @@ export function SearchField({
     </Input>
   );
 }
+
 export function Select({
   title,
   children,
   ...props
 }: React.ComponentProps<"select">) {
-  const [error, set] = useState(false);
+  const [error, setError] = useState(false);
   return (
     <label className="field">
       {title}
@@ -263,9 +261,9 @@ export function Select({
           {...props}
           onInvalid={(e) => {
             e.preventDefault();
-            set(true);
+            setError(true);
           }}
-          onInput={() => set(false)}
+          onInput={() => setError(false)}
         >
           {children}
         </select>
@@ -275,8 +273,9 @@ export function Select({
     </label>
   );
 }
+
 export function Checkbox({ title, ...props }: InputProps) {
-  const [error, set] = useState(false);
+  const [error, setError] = useState(false);
   return (
     <div>
       <label className="check">
@@ -285,9 +284,9 @@ export function Checkbox({ title, ...props }: InputProps) {
           {...props}
           onInvalid={(e) => {
             e.preventDefault();
-            set(true);
+            setError(true);
           }}
-          onInput={() => set(false)}
+          onInput={() => setError(false)}
         />
         <span>{title}</span>
       </label>
@@ -295,10 +294,11 @@ export function Checkbox({ title, ...props }: InputProps) {
     </div>
   );
 }
-export const Check = Checkbox;
+
 export function Switch(props: InputProps) {
   return <Checkbox {...props} role="switch" />;
 }
+
 export function FilePicker({ title, ...props }: InputProps) {
   return (
     <label className="file">
@@ -308,6 +308,7 @@ export function FilePicker({ title, ...props }: InputProps) {
     </label>
   );
 }
+
 export function QuantityStepper({
   unit = "",
   initial = "1",
@@ -315,20 +316,22 @@ export function QuantityStepper({
 }: {
   unit?: string;
   initial?: string;
-  change?: (v: string) => void;
+  change?: (nextValue: string) => void;
 }) {
-  const [value, set] = useState(initial);
+  const [value, setQuantity] = useState(initial);
   const step =
     unit === "kg" || unit === "L" ? 100 : unit === "g" ? 10000 : 1000;
-  function update(v: string) {
-    set(v);
-    change?.(v);
+  function update(nextValue: string) {
+    setQuantity(nextValue);
+    change?.(nextValue);
   }
+
   function shift(sign: number) {
-    const n = /^\d{1,4}(,\d{0,3})?$/.test(value) ? decimal(value, 3) : 0;
-    const next = n + sign * step;
-    if (next > 0 && next <= 9999999) update(fmt(next, 3));
+    const current = /^\d{1,4}(,\d{0,3})?$/.test(value) ? decimal(value, 3) : 0;
+    const next = current + sign * step;
+    if (next > 0 && next <= maxQuantity) update(fmt(next, 3));
   }
+
   const title = unit ? "Quantidade (" + unit + ")" : "Quantidade";
   return (
     <div className="step">
@@ -353,98 +356,9 @@ export function QuantityStepper({
     </div>
   );
 }
-export function DatePicker({
-  initial = localDay(),
-  change,
-}: {
-  initial?: string;
-  change?: (v: string) => void;
-}) {
-  const [day, set] = useState(initial),
-    [open, toggle] = useState(false);
-  const [month, move] = useState(new Date(initial + "T12:00:00"));
-  const y = month.getFullYear(),
-    m = month.getMonth();
-  function choose(value: string) {
-    set(value);
-    toggle(false);
-    change?.(value);
-  }
-  return (
-    <div className="calendar">
-      <input type="hidden" name="purchaseDate" value={day} />
-      <button
-        type="button"
-        className="between w-full"
-        aria-expanded={open}
-        onClick={() => toggle(!open)}
-      >
-        <CalendarDays size={19} />
-        Data da compra <span className="ml-auto">{dayLabel(day)}</span>
-        <ChevronDown size={16} />
-      </button>
-      {open && (
-        <>
-          <div className="between">
-            <IconButton
-              title="Mês anterior"
-              onClick={() => move(new Date(y, m - 1, 1))}
-            >
-              <ChevronLeft />
-            </IconButton>
-            <span aria-live="polite">
-              {month.toLocaleDateString("pt-BR", {
-                month: "long",
-                year: "numeric",
-              })}
-            </span>
-            <IconButton
-              title="Próximo mês"
-              onClick={() => move(new Date(y, m + 1, 1))}
-            >
-              <ChevronRight />
-            </IconButton>
-          </div>
-          <div className="days">
-            {["D", "S", "T", "Q", "Q", "S", "S"].map((v, k) => (
-              <small key={k}>{v}</small>
-            ))}
-            {Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => {
-              const date = new Date(y, m, i + 1),
-                key = localDay(date);
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  aria-label={dayLabel(key)}
-                  aria-pressed={key === day}
-                  style={{
-                    gridColumnStart: i === 0 ? date.getDay() + 1 : undefined,
-                  }}
-                  onClick={() => choose(key)}
-                >
-                  {i + 1}
-                </button>
-              );
-            })}
-          </div>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              move(new Date());
-              choose(localDay());
-            }}
-          >
-            Hoje
-          </Button>
-        </>
-      )}
-    </div>
-  );
-}
 
 export function Payment() {
-  const [method, set] = useState("");
+  const [method, setMethod] = useState("");
   return (
     <fieldset className="payment">
       <legend>Forma de pagamento</legend>
@@ -454,7 +368,7 @@ export function Payment() {
             key={m}
             variant="outline"
             aria-pressed={m === method}
-            onClick={() => set(method === m ? "" : m)}
+            onClick={() => setMethod(method === m ? "" : m)}
           >
             {m}
           </Button>
@@ -465,7 +379,7 @@ export function Payment() {
         name="payment"
         placeholder="Outra forma ou combinação"
         value={method}
-        onChange={(e) => set(e.target.value)}
+        onChange={(e) => setMethod(e.target.value)}
       />
     </fieldset>
   );

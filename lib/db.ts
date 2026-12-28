@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import { type Data, backup, importData } from "./domain";
+
 const db = new Dexie("feira-local");
 db.version(1).stores({ state: "" });
 db.version(2)
@@ -25,9 +26,11 @@ const empty: Data = {
   lists: [],
   preferences: { defaultStore: "" },
 };
+
 export async function read() {
   return importData((await table.get("local")) ?? empty);
 }
+
 export function save(previous: Data, next: Data) {
   return db.transaction("rw", table, async () => {
     if (JSON.stringify(await read()) !== JSON.stringify(backup.parse(previous)))

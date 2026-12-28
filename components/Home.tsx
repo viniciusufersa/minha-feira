@@ -1,10 +1,11 @@
-import { ArrowUpRight, ArrowRight } from "lucide-react";
 import type { Data, ShoppingSession } from "@/lib/domain";
-import { Art } from "./ui/feedback";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Summary } from "./Cart";
-import { Button } from "./ui/button";
 import { History } from "./History";
-export function ShoppingCard({
+import { Button } from "./ui/button";
+import { Art } from "./ui/feedback";
+
+function ShoppingCard({
   session,
   start,
 }: {
@@ -30,6 +31,7 @@ export function ShoppingCard({
     </section>
   );
 }
+
 export function Home({
   data,
   start,

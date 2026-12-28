@@ -1,7 +1,8 @@
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
-import { twMerge } from "tailwind-merge";
 import { clsx } from "clsx";
+import { twMerge } from "tailwind-merge";
+
 const buttonVariants = cva(
   "inline-flex items-center justify-center gap-2 min-h-11 rounded-2xl font-medium transition-colors",
   {
@@ -16,6 +17,7 @@ const buttonVariants = cva(
     defaultVariants: { variant: "default" },
   },
 );
+
 export function Button({
   asChild,
   variant,

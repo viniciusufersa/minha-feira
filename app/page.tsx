@@ -1,76 +1,78 @@
 "use client";
-import { useState, useEffect } from "react";
-import { useLiveQuery } from "dexie-react-hooks";
-import {
-  House,
-  ShoppingBasket,
-  ListChecks,
-  History as Clock,
-  Settings as Gear,
-} from "lucide-react";
-import { motion, MotionConfig } from "motion/react";
-import { appName } from "@/lib/config";
-import {
-  type Data,
-  type ShoppingSession,
-  type ShoppingList,
-  type ShoppingItem,
-  decimal,
-  timestamps,
-  fmt,
-  brl,
-  total,
-  change,
-} from "@/lib/domain";
-import { read, save } from "@/lib/db";
-import {
-  CurrencyInput,
-  Field,
-  Form,
-  DatePicker,
-  Select,
-} from "@/components/ui/forms";
-import {
-  BottomSheet,
-  Art,
-  Confirm,
-  EmptyState,
-  Skeleton,
-  InlineAlert,
-  Toast,
-} from "@/components/ui/feedback";
-import { AnimatePresence } from "motion/react";
-import { Button } from "@/components/ui/button";
-import { Cart, ItemForm } from "@/components/Cart";
+
+import { Cart } from "@/components/Cart";
 import { History, Receipt } from "@/components/History";
-import { Lists, ListEditor } from "@/components/Lists";
 import { Home } from "@/components/Home";
-import { Payment } from "@/components/ui/forms";
+import { ItemForm } from "@/components/ItemForm";
+import { ListEditor, Lists } from "@/components/Lists";
 import { Scanner, type Reading } from "@/components/Scanner";
 import { Settings, Updates } from "@/components/Settings";
+import { CheckoutForm, ShoppingForm } from "@/components/ShoppingForms";
+import { Button } from "@/components/ui/button";
+import {
+  Art,
+  BottomSheet,
+  EmptyState,
+  InlineAlert,
+  Skeleton,
+  Toast,
+} from "@/components/ui/feedback";
+import { appName } from "@/lib/config";
+import { read, save } from "@/lib/db";
+import {
+  brl,
+  change,
+  createSession,
+  type Data,
+  type ShoppingItem,
+  type ShoppingList,
+  type ShoppingSession,
+} from "@/lib/domain";
+import { useLiveQuery } from "dexie-react-hooks";
+import {
+  History as Clock,
+  Settings as Gear,
+  House,
+  ListChecks,
+  ShoppingBasket,
+} from "lucide-react";
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
+import { useEffect, useState } from "react";
+
 const tabs = ["Início", "Feira", "Lista", "Histórico"] as const;
 const icons = [House, ShoppingBasket, ListChecks, Clock];
+
 type Tab = (typeof tabs)[number];
-function BottomNavigation({ tab, go }: { tab: Tab; go: (t: Tab) => void }) {
+
+function BottomNavigation({
+  tab,
+  go,
+}: {
+  tab: Tab;
+  go: (targetTab: Tab) => void;
+}) {
   return (
     <nav aria-label="Principal">
-      {tabs.map((t, index) => {
+      {tabs.map((targetTab, index) => {
         const Icon = icons[index];
         return (
           <button
-            key={t}
-            aria-current={t === tab ? "page" : undefined}
-            onClick={() => go(t)}
+            key={targetTab}
+            aria-current={targetTab === tab ? "page" : undefined}
+            onClick={() => go(targetTab)}
           >
-            <Icon size={21} strokeWidth={t === tab ? 2 : 1.65} />
-            {t}
-            {t === tab && <motion.span layoutId="marker" className="marker" />}
+            <Icon size={21} strokeWidth={targetTab === tab ? 2 : 1.65} />
+            {targetTab}
+            {targetTab === tab && (
+              <motion.span layoutId="marker" className="marker" />
+            )}
           </button>
         );
       })}
     </nav>
   );
 }
+
 type Modal =
   | {
       kind:
@@ -83,18 +85,27 @@ type Modal =
   | { kind: "Produto"; item?: ShoppingItem; reading?: Reading }
   | { kind: "Lista"; list?: ShoppingList }
   | { kind: "Recibo"; session: ShoppingSession };
-function create(data: Data): ShoppingSession {
-  return {
-    id: crypto.randomUUID(),
-    store: data.preferences.defaultStore,
-    budget: null,
-    list: null,
-    ...timestamps(),
-    paid: null,
-    payment: "",
-    items: [],
-  };
+
+const savedMessages: Partial<Record<Modal["kind"], string>> = {
+  Produto: "Produto salvo",
+  Lista: "Lista salva",
+  Configurações: "Dados salvos",
+};
+
+function modalTitle(modal: Modal) {
+  switch (modal.kind) {
+    case "Recibo":
+      return modal.session.store || "Recibo";
+    case "Produto":
+      if (modal.reading) return "Conferir leitura";
+      return modal.item ? "Editar produto" : "Adicionar produto";
+    case "Lista":
+      return modal.list ? "Editar lista" : "Nova lista";
+    default:
+      return modal.kind;
+  }
 }
+
 export default function Page() {
   const result = useLiveQuery(() => read().catch(() => null));
   if (result === undefined) return <Skeleton />;
@@ -108,13 +119,14 @@ export default function Page() {
     );
   return <App data={result} />;
 }
+
 function App({ data }: { data: Data }) {
-  const [tab, navigate] = useState<Tab>("Início"),
-    [modal, setModal] = useState<Modal>(),
-    [snapshot, freeze] = useState<Data>(),
-    [error, report] = useState("");
-  const [toast, tell] = useState<{ text: string; id: number }>();
-  const [completed, finish] = useState<string>();
+  const [tab, navigate] = useState<Tab>("Início");
+  const [modal, setModal] = useState<Modal>();
+  const [snapshot, setSnapshot] = useState<Data>();
+  const [error, setError] = useState("");
+  const [toast, setToast] = useState<{ text: string; id: number }>();
+  const [completed, setCompleted] = useState<string>();
   const [offline, setOffline] = useState(false);
   useEffect(() => {
     function sync() {
@@ -128,54 +140,74 @@ function App({ data }: { data: Data }) {
       window.removeEventListener("offline", sync);
     };
   }, []);
-  const s = data.active;
+  const activeSession = data.active;
   function show(next?: Modal, base = data) {
-    freeze(next ? base : undefined);
+    setSnapshot(next ? base : undefined);
     setModal(next);
   }
-  function go(t: Tab) {
-    finish(undefined);
-    navigate(t);
+
+  function go(targetTab: Tab) {
+    setCompleted(undefined);
+    navigate(targetTab);
     show(undefined);
-    report("");
-    if (tab !== t || modal?.kind === "Produto") window.scrollTo(0, 0);
+    setError("");
+    if (tab !== targetTab || modal?.kind === "Produto") window.scrollTo(0, 0);
   }
-  async function commit(next: Data, t = tab) {
+
+  async function commit(next: Data, targetTab = tab) {
     await save(snapshot ?? data, next);
-    if (
-      modal?.kind === "Produto" ||
-      modal?.kind === "Lista" ||
-      modal?.kind === "Configurações"
-    )
-      tell({
-        id: Date.now(),
-        text:
-          modal.kind === "Produto"
-            ? "Produto salvo"
-            : modal.kind === "Lista"
-              ? "Lista salva"
-              : "Dados salvos",
-      });
-    go(t);
+    const text = modal && savedMessages[modal.kind];
+    if (text) setToast({ id: Date.now(), text });
+    go(targetTab);
   }
-  function run(next: Data, t = tab, after?: Modal) {
-    commit(next, t)
+
+  function run(next: Data, targetTab = tab, after?: Modal) {
+    commit(next, targetTab)
       .then(() => show(after, next))
       .catch(() =>
-        report("Não foi possível salvar. Reabra a tela e confira os dados."),
+        setError("Não foi possível salvar. Reabra a tela e confira os dados."),
       );
   }
-  function scan() {
-    if (s) show({ kind: "Scanner" });
-    else run({ ...data, active: create(data) }, "Feira", { kind: "Scanner" });
+
+  async function completePurchase(paid: number, payment: string) {
+    if (!activeSession) return;
+    const completedSession = {
+      ...activeSession,
+      finishedAt: new Date().toISOString(),
+      paid,
+      payment,
+    };
+    await commit(
+      { ...data, active: null, history: [completedSession, ...data.history] },
+      "Histórico",
+    );
+    const count = activeSession.items.length;
+    setCompleted(
+      brl(paid) +
+        " pagos · " +
+        count +
+        " " +
+        (count === 1 ? "produto" : "produtos"),
+    );
   }
+
+  function scan() {
+    if (activeSession) show({ kind: "Scanner" });
+    else
+      run({ ...data, active: createSession(data) }, "Feira", {
+        kind: "Scanner",
+      });
+  }
+
   function open(session: ShoppingSession) {
     show({ kind: "Recibo", session });
   }
+
   function start() {
-    if (s) go("Feira");
+    if (activeSession) go("Feira");
     else show({ kind: "Nova feira" });
   }
+
   const edit = (item?: ShoppingItem) => show({ kind: "Produto", item });
   return (
     <MotionConfig reducedMotion="user">
@@ -210,7 +242,7 @@ function App({ data }: { data: Data }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.18 }}
         >
-          {tab !== "Início" && !(tab === "Feira" && s) && (
+          {tab !== "Início" && !(tab === "Feira" && activeSession) && (
             <h1 className="heading">
               {tab === "Lista" ? "Minhas listas" : tab}
             </h1>
@@ -226,9 +258,9 @@ function App({ data }: { data: Data }) {
             />
           )}
           {tab === "Feira" &&
-            (s ? (
+            (activeSession ? (
               <Cart
-                session={s}
+                session={activeSession}
                 edit={edit}
                 scan={scan}
                 update={(active) => run({ ...data, active })}
@@ -278,21 +310,7 @@ function App({ data }: { data: Data }) {
               modal.kind,
             )}
             key={modal.kind}
-            title={
-              modal.kind === "Recibo"
-                ? modal.session.store || "Recibo"
-                : modal.kind === "Produto"
-                  ? modal.reading
-                    ? "Conferir leitura"
-                    : modal.item
-                      ? "Editar produto"
-                      : "Adicionar produto"
-                  : modal.kind === "Lista"
-                    ? modal.list
-                      ? "Editar lista"
-                      : "Nova lista"
-                    : modal.kind
-            }
+            title={modalTitle(modal)}
             close={() => show(undefined)}
           >
             {error && <InlineAlert>{error}</InlineAlert>}
@@ -300,77 +318,11 @@ function App({ data }: { data: Data }) {
               <Settings data={data} commit={(next) => commit(next, "Início")} />
             )}
             {(modal.kind === "Nova feira" || modal.kind === "Editar feira") && (
-              <Form
-                label={s ? "Salvar feira" : "Começar"}
-                action={(get) => {
-                  const list =
-                    get("list") === s?.list?.id
-                      ? s.list
-                      : (data.lists.find((l) => l.id === get("list")) ?? null);
-                  const base = s ?? create(data);
-                  return commit(
-                    {
-                      ...data,
-                      active: {
-                        ...base,
-                        purchaseDate: get("purchaseDate"),
-                        store: get("store"),
-                        budget: get("budget") ? decimal(get("budget")) : null,
-                        list,
-                        items: base.items.map((i) =>
-                          list === s?.list ? i : { ...i, link: null },
-                        ),
-                      },
-                    },
-                    "Feira",
-                  );
-                }}
-              >
-                <div className="opening">
-                  <Art name="date" />
-                  <span>
-                    {s ? "Detalhes da feira" : "Tudo pronto para começar?"}
-                  </span>
-                </div>
-                <DatePicker initial={s?.purchaseDate} />
-                <Field
-                  title="Estabelecimento"
-                  name="store"
-                  defaultValue={s?.store ?? data.preferences.defaultStore}
-                />
-                <CurrencyInput
-                  title="Orçamento (R$)"
-                  name="budget"
-                  defaultValue={fmt(s?.budget)}
-                />
-                <Select
-                  title="Lista de compras"
-                  name="list"
-                  defaultValue={s?.list?.id ?? ""}
-                >
-                  <option value="">Sem lista</option>
-                  {s?.list && <option value={s.list.id}>{s.list.name}</option>}
-                  {data.lists
-                    .filter((l) => l.id !== s?.list?.id)
-                    .map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {l.name}
-                      </option>
-                    ))}
-                </Select>
-                {s?.list && (
-                  <small>Trocar a lista remove as marcações desta feira.</small>
-                )}
-                {s && !s.items.length && (
-                  <Confirm
-                    label="Encerrar feira vazia"
-                    title="Encerrar esta feira vazia?"
-                    accept={() => run({ ...data, active: null }, "Início")}
-                  >
-                    Encerrar feira vazia
-                  </Confirm>
-                )}
-              </Form>
+              <ShoppingForm
+                data={data}
+                save={(next) => commit(next, "Feira")}
+                discard={() => run({ ...data, active: null }, "Início")}
+              />
             )}
             {modal.kind === "Scanner" && (
               <Scanner
@@ -389,52 +341,22 @@ function App({ data }: { data: Data }) {
                 commit={async (item, again) => {
                   const next = {
                     ...data,
-                    active: change(s ?? create(data), item.id, item),
+                    active: change(
+                      activeSession ?? createSession(data),
+                      item.id,
+                      item,
+                    ),
                   };
                   await commit(next, "Feira");
                   if (again) show({ kind: "Scanner" }, next);
                 }}
               />
             )}
-            {modal.kind === "Finalizar feira" && s && (
-              <Form
-                label="Concluir compra"
-                action={(get) =>
-                  commit(
-                    {
-                      ...data,
-                      active: null,
-                      history: [
-                        {
-                          ...s,
-                          finishedAt: new Date().toISOString(),
-                          paid: decimal(get("paid")),
-                          payment: get("payment"),
-                        },
-                        ...data.history,
-                      ],
-                    },
-                    "Histórico",
-                  ).then(() =>
-                    finish(
-                      brl(decimal(get("paid"))) +
-                        " pagos · " +
-                        s.items.length +
-                        " " +
-                        (s.items.length === 1 ? "produto" : "produtos"),
-                    ),
-                  )
-                }
-              >
-                <div className="opening">
-                  <Art name="slips" />
-                  <span>
-                    Estimativa<strong>{brl(total(s.items))}</strong>
-                  </span>
-                </div>
-                <CurrencyInput title="Valor pago (R$)" required name="paid" />
-                <Payment />
-              </Form>
+            {modal.kind === "Finalizar feira" && activeSession && (
+              <CheckoutForm
+                session={activeSession}
+                complete={completePurchase}
+              />
             )}
             {modal.kind === "Lista" && (
               <ListEditor
@@ -463,7 +385,7 @@ function App({ data }: { data: Data }) {
                   })
                 }
                 copy={
-                  s
+                  activeSession
                     ? undefined
                     : () =>
                         run(
@@ -471,7 +393,7 @@ function App({ data }: { data: Data }) {
                             ...data,
                             active: {
                               ...modal.session,
-                              ...create(data),
+                              ...createSession(data),
                               store: modal.session.store,
                               budget: modal.session.budget,
                               list: modal.session.list,
