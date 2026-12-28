@@ -27,3 +27,4 @@ backups/
 /*.png
 .DS_Store
 Thumbs.db
+/docs/auditoria-publicacao.md

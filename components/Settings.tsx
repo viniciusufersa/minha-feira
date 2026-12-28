@@ -139,7 +139,7 @@ export function Settings({
         </>
       )}
       <h3>Informações do aplicativo</h3>
-      <small>Minha Feira · v1.0.1 · Dados neste dispositivo</small>
+      <small>Minha Feira · v1.0.2 · Dados neste dispositivo</small>
     </div>
   );
 }
