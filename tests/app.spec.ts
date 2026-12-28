@@ -1,5 +1,6 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+
 function ui(page: Page) {
   const btn = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
