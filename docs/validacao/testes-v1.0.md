@@ -1,3 +1,15 @@
+# Validação automatizada
+
+## Reexecução da v1.0.1
+
+Em Windows com Node.js 24.14.1 e npm 11.11.0, lint, typecheck e build de produção passaram. O Vitest passou 27 testes e o Playwright passou 16, incluindo Chrome e WebKit. O servidor de testes executou com as credenciais do scanner desativadas. A cobertura percentual não foi medida.
+
+Na primeira execução, o WebKit não foi localizado no caminho padrão do ambiente. A suíte passou após apontar `PLAYWRIGHT_BROWSERS_PATH` para a instalação local existente. Essa reexecução não incluiu chamadas reais ao Gemini nem testes físicos de dispositivos.
+
+## Histórico da v1.0
+
+O registro abaixo preserva as evidências e as pendências da data do ensaio.
+
 # Verificação consolidada • Minha Feira v1.0
 
 ## Ambiente local
@@ -8,7 +20,7 @@ Windows, Node 24 e compilação de produção. npm audit sem vulnerabilidades co
 - Segurança simulada. Sessão expirada, adulterada e de outra origem, token inválido, JPEG falso, saída incompleta ou incoerente, cota zero, Redis indisponível, resposta inválida do Redis, concorrência e timeout. HTTP 429 do provedor simulado sem consumir a franquia até esgotá-la.
 - Redis 8.0.5 real isolado em WSL. Entre 16 clientes paralelos, apenas uma reserva foi aceita. Testados proprietário incorreto, repetição, reinício com persistência, bloqueio diário e mensal.
 - Chrome e WebKit emulados. Perfis Pixel 7 e iPhone 13 com toque, recarga offline, alteração de 555 g a R$ 10/kg para R$ 5,55, remoção e reabertura. Comparação da tela inicial e carrinho com capturas. Corrigidos aviso sobre botões e contagem de zero unidades em produtos por peso. Verificação da área reduzida, insets simulados, câmera virtual, manifesto, cache e atualização do worker por alteração da URL.
-- Gemini real em Chrome local. A imagem sintética conjunta resultou em Aveia, 500 g, R$ 12,90, unidade. 3.004 ms de ponta a ponta e 2.637 ms no trecho Gemini, 1.361 tokens de entrada e 94 de saída. Conferência exigida e persistência verificadas. [Ensaio anterior com 14 cenários](RECONHECIMENTO.md). A correção semântica em fotos físicas permanece aberta.
+- Gemini real em Chrome local. A imagem sintética conjunta resultou em Aveia, 500 g, R$ 12,90, unidade. 3.004 ms de ponta a ponta e 2.637 ms no trecho Gemini, 1.361 tokens de entrada e 94 de saída. Conferência exigida e persistência verificadas. [Ensaio anterior com 14 cenários](reconhecimento-v0.4.md). A correção semântica em fotos físicas permanece aberta.
 
 ## Homologação em campo
 

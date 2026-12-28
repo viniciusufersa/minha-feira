@@ -158,7 +158,7 @@ Use concise prose for reasoning and code blocks for code.
 
 Avoid long bullet-point walls. Use short lists only when they improve clarity.
 
-At the end of every code generation task, suggest one Conventional Commit message in English.
+At the end of every code generation task, suggest one Conventional Commit message in informal Brazilian Portuguese.
 
 Use Conventional Commits:
 - feat:
@@ -168,4 +168,4 @@ Use Conventional Commits:
 - chore:
 - test:
 
-Commit messages must be concise, imperative, and represent one logical change.
+Write commit descriptions in Brazilian Portuguese, using a short, natural imperative that represents one logical change. Keep the Conventional Commit prefixes above. Preserve existing commit history.

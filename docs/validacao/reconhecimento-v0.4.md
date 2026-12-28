@@ -1,10 +1,10 @@
 # Ensaio de referência • v0.4
 
-Resultados históricos da v0.4. Consulte TESTES.md para o parecer da v1.0. O servidor foi reiniciado em http://127.0.0.1:3425. A configuração local usa GEMINI_MODEL=gemini-3.5-flash-lite. Em Configurações informe apenas o SCAN_TOKEN de .env.local como código privado do scanner. Nunca informe a chave Gemini no navegador. Não houve publicação ou habilitação de faturamento.
+Resultados históricos da v0.4. Consulte o [relatório de testes](testes-v1.0.md) para a validação posterior. O servidor foi reiniciado em http://127.0.0.1:3425. A configuração local usa GEMINI_MODEL=gemini-3.5-flash-lite. Em Configurações informe apenas o SCAN_TOKEN de .env.local como código privado do scanner. Nunca informe a chave Gemini no navegador. Não houve publicação ou habilitação de faturamento.
 
 ## Ensaio real com entradas sintéticas
 
-Foram enviados ao Google 14 cenários distintos, montados com 15 JPEGs de teste e [gabarito](homologacao/gabarito.json). São desenhos de produto e etiqueta, sem fotos de supermercado. A API foi real. Os testes automatizados descritos em [TESTES.md](TESTES.md) são independentes desses números.
+Foram enviados ao Google 14 cenários distintos, montados com 15 JPEGs de teste e [gabarito](../../homologacao/gabarito.json). São desenhos de produto e etiqueta, sem fotos de supermercado. A API foi real. Os testes automatizados descritos em [relatório v1.0](testes-v1.0.md) são independentes desses números.
 
 A consulta autenticada do [3.8 Flash](https://aistudio.google.com/docs/models/gemini-3.8-flash) retornou HTTP 200 com generateContent disponível. Três tentativas de geração falharam. A primeira expirou em 25.223 ms, a segunda retornou 502 pela aplicação em 3.972 ms e o diagnóstico da terceira confirmou 503 por alta demanda no provedor. Não há contagem de tokens desses erros. A consulta de metadados não entra na contagem de gerações.
 

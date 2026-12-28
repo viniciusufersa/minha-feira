@@ -28,4 +28,4 @@ Serwist 9.6 com webpack, cache prévio da raiz, manifesto, ícones, ilustraçõe
 
 ## Sistema visual
 
-Consulte [DESIGN.md](DESIGN.md) para variantes, estados, tipografia e composição. A fonte Instrument Sans está no projeto com licença SIL OFL. Newsreader continua empacotada via Fontsource. A folha Geist deixou de ser importada. O pacote permanece no manifesto anterior, sem uso no bundle da interface. A v1.0 preserva as dependências da v0.4. O módulo nativo node:sqlite é usado apenas para contadores em modo local. Em serverless, o Redis mantém a reserva compartilhada.
+Consulte [biblioteca visual](design.md) para variantes, estados, tipografia e composição. A fonte Instrument Sans está no projeto com licença SIL OFL. Newsreader continua empacotada via Fontsource. A folha Geist deixou de ser importada. O pacote permanece no manifesto anterior, sem uso no bundle da interface. A v1.0 preserva as dependências da v0.4. O módulo nativo node:sqlite é usado apenas para contadores em modo local. Em serverless, o Redis mantém a reserva compartilhada.
