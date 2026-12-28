@@ -1,5 +1,9 @@
 # Arquitetura e design
 
+## Convenções de manutenção
+
+Use identificadores em inglês e mensagens de interface, documentação e commits em português brasileiro. Mantenha os prefixos de Conventional Commits e descreva uma mudança por commit. Nomeie testes seguindo `should_<resultado>_when_<condição>`. Execute as [verificações do projeto](../../README.md#execução-local) antes de integrar alterações.
+
 ## Fluxo local
 
 Next.js 16.5.3 com App Router e React 19.3.1. A página estática app/page.tsx coordena as quatro áreas e os diálogos. A navegação local mantém uma única URL para uso offline. O estado transitório usa hooks do React. Zustand seria redundante com a assinatura reativa do Dexie neste escopo. O servidor atende autenticação do scanner e reconhecimento. Compras e listas ficam no dispositivo.
