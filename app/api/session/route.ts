@@ -1,4 +1,5 @@
-import { sameOrigin, bearer, ticket, lifetime } from "@/lib/access";
+import { bearer, lifetime, sameOrigin, ticket } from "@/lib/access";
+
 function session(req: Request, value: string) {
   const secure =
     new URL(req.url).protocol === "https:" || process.env.VERCEL
@@ -18,6 +19,7 @@ function session(req: Request, value: string) {
     },
   });
 }
+
 export function POST(req: Request) {
   const token = process.env.SCAN_TOKEN;
   if (
@@ -33,6 +35,7 @@ export function POST(req: Request) {
     });
   return session(req, ticket(token, Date.now() + lifetime * 1000));
 }
+
 export function DELETE(req: Request) {
   if (!sameOrigin(req)) return new Response(null, { status: 403 });
   return session(req, "");

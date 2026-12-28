@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 
 const leaseMs = 40000,
   duplicateMs = 30000;
+
 export function limits() {
   return [
     Number(process.env.SCAN_PER_MINUTE ?? 5),
@@ -10,6 +11,7 @@ export function limits() {
     Number(process.env.SCAN_PER_MONTH ?? 400),
   ];
 }
+
 export const acquireScript = `
 for i=1,3 do
  if tonumber(redis.call("GET",KEYS[i]) or "0") >= tonumber(ARGV[i]) then return 0 end
@@ -21,9 +23,11 @@ end
 redis.call("SET",KEYS[4],"1","PX",ARGV[7])
 redis.call("SET",KEYS[5],ARGV[8],"PX",ARGV[9])
 return 1`;
+
 export const releaseScript = `
 if redis.call("GET",KEYS[1])==ARGV[1] then return redis.call("DEL",KEYS[1]) end
 return 0`;
+
 async function redis(
   script: string,
   keys: string[],
@@ -55,7 +59,9 @@ async function redis(
   if (data.result !== 1 && data.result !== 0) throw Error("quota");
   return data.result === 1;
 }
+
 const testStore = ".test-" + randomUUID() + ".sqlite";
+
 function localStore<T>(action: (db: DatabaseSync) => T) {
   const db = new DatabaseSync(
     process.env.NODE_ENV === "test" ? testStore : ".scan.sqlite",
@@ -71,6 +77,7 @@ function localStore<T>(action: (db: DatabaseSync) => T) {
     db.close();
   }
 }
+
 export async function reserve(payload: Buffer, token: string, local: boolean) {
   const caps = limits();
   if (caps.some((n) => !Number.isSafeInteger(n) || n <= 0)) return null;
