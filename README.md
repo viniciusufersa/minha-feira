@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/basket.png" width="96" alt="Cesta de feira em pixel art" />
   <h1>Minha Feira</h1>
-  <p>v1.0.2</p>
+  <p>v1.0.3</p>
   <p>Aplicativo web instalável para acompanhar compras de supermercado.</p>
   <p><a href="https://minha-feira-xi.vercel.app"><strong>Abrir aplicativo ↗</strong></a> · <a href="#execução-local">Executar localmente</a> · <a href="#arquitetura">Arquitetura</a></p>
 </div>

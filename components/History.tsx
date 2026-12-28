@@ -2,6 +2,7 @@ import {
   type ShoppingSession,
   brl,
   dayLabel,
+  localDay,
   subtotal,
   total,
 } from "@/lib/domain";
@@ -140,6 +141,17 @@ export function History({
   );
 }
 
+function purchaseDuration(start: string | null, finish: string | null) {
+  if (!start || !finish) return null;
+  const minutes = Math.floor((Date.parse(finish) - Date.parse(start)) / 60_000);
+  if (!Number.isFinite(minutes) || minutes < 0) return null;
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return [hours && `${hours} h`, (remainder || !hours) && `${remainder} min`]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function Receipt({
   session,
   copy,
@@ -151,6 +163,12 @@ export function Receipt({
 }) {
   const sum = total(session.items);
   const [day, setDay] = useState(session.purchaseDate);
+  const events = [
+    { label: "Criação da feira", at: session.createdAt, complete: false },
+    { label: "Início da compra", at: session.startedAt, complete: false },
+    { label: "Compra concluída", at: session.finishedAt, complete: true },
+  ];
+  const duration = purchaseDuration(session.startedAt, session.finishedAt);
   return (
     <>
       <article className="ticket">
@@ -163,18 +181,19 @@ export function Receipt({
               {item.name} {item.brand} {item.pack}
               <Measure item={item} />
             </span>
-            {brl(subtotal(item))}
+            <span className="receipt-value">{brl(subtotal(item))}</span>
           </div>
         ))}
         <div className="totals">
           <p>
-            Estimativa <span>{brl(sum)}</span>
+            Estimativa <span className="receipt-value">{brl(sum)}</span>
           </p>
           <h3>
-            Pago <span>{brl(session.paid!)}</span>
+            Pago <span className="receipt-value">{brl(session.paid!)}</span>
           </h3>
           <p>
-            Diferença <span>{brl(session.paid! - sum)}</span>
+            Diferença{" "}
+            <span className="receipt-value">{brl(session.paid! - sum)}</span>
           </p>
           <small>
             {session.paid === sum
@@ -191,16 +210,37 @@ export function Receipt({
         {day !== session.purchaseDate && (
           <Button onClick={() => correct(day)}>Corrigir data</Button>
         )}
-        {Object.entries({
-          Criação: session.createdAt,
-          Início: session.startedAt,
-          Conclusão: session.finishedAt,
-        }).map(([label, time]) => (
-          <small key={label}>
-            {label} ·{" "}
-            {time ? new Date(time).toLocaleString("pt-BR") : "Sem registro"}
+        <ol className="receipt-timeline">
+          {events.map(({ label, at, complete }) => {
+            const time = at ? new Date(at) : null;
+            const eventDay = time ? localDay(time) : null;
+            return (
+              <li key={label} className={complete ? "complete" : undefined}>
+                <span className="receipt-event-label">
+                  {label}
+                  {eventDay && eventDay !== day && (
+                    <small>{dayLabel(eventDay)}</small>
+                  )}
+                </span>
+                {time ? (
+                  <time dateTime={at ?? undefined}>
+                    {time.toLocaleTimeString("pt-BR", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </time>
+                ) : (
+                  <span className="receipt-event-missing">Sem registro</span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        {duration && (
+          <small className="receipt-duration">
+            Duração da compra · {duration}
           </small>
-        ))}
+        )}
       </details>
       {copy ? (
         <Button onClick={copy}>
