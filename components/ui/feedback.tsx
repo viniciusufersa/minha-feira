@@ -1,41 +1,44 @@
-import { useState, useEffect, useRef } from "react";
+import { Check, CircleAlert, X } from "lucide-react";
 import { motion } from "motion/react";
-import { CircleAlert, Check, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "./button";
+
 export function IconButton({
   title,
   ...props
 }: React.ComponentProps<"button">) {
   return <Button variant="ghost" aria-label={title} title={title} {...props} />;
 }
-type Shell = {
+
+type DialogProps = {
   title: string;
   close: () => void;
   children: React.ReactNode;
   full?: boolean;
 };
-export function Dialog({ title, close, children, full }: Shell) {
+
+export function Dialog({ title, close, children, full }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const d = ref.current!,
+    const dialogElement = ref.current!,
       viewport = window.visualViewport;
     function adjust() {
       if (viewport) {
-        d.style.setProperty("--available", viewport.height + "px");
-        d.style.setProperty("--top", viewport.offsetTop + "px");
-        if (d.contains(document.activeElement))
+        dialogElement.style.setProperty("--available", viewport.height + "px");
+        dialogElement.style.setProperty("--top", viewport.offsetTop + "px");
+        if (dialogElement.contains(document.activeElement))
           document.activeElement?.scrollIntoView({ block: "nearest" });
       }
     }
-    d.showModal();
+    dialogElement.showModal();
     adjust();
     viewport?.addEventListener("resize", adjust);
     viewport?.addEventListener("scroll", adjust);
     return () => {
       viewport?.removeEventListener("resize", adjust);
       viewport?.removeEventListener("scroll", adjust);
-      d.close();
+      dialogElement.close();
     };
   }, []);
   return (
@@ -62,7 +65,9 @@ export function Dialog({ title, close, children, full }: Shell) {
     </motion.dialog>
   );
 }
+
 export const BottomSheet = Dialog;
+
 export function Confirm({
   label,
   title,
@@ -116,6 +121,7 @@ export function Confirm({
     </>
   );
 }
+
 export function Art({ name }: { name: string }) {
   return (
     <span
@@ -125,6 +131,7 @@ export function Art({ name }: { name: string }) {
     />
   );
 }
+
 export function EmptyState({
   art,
   title,
@@ -145,6 +152,7 @@ export function EmptyState({
     </div>
   );
 }
+
 export function InlineAlert({
   children,
   info = false,
@@ -159,6 +167,7 @@ export function InlineAlert({
     </div>
   );
 }
+
 export function Toast({ text }: { text: string }) {
   const [visible, set] = useState(true);
   useEffect(() => {
@@ -177,6 +186,7 @@ export function Toast({ text }: { text: string }) {
     </motion.div>
   ) : null;
 }
+
 export function Skeleton() {
   return (
     <main aria-busy="true" aria-label="Abrindo a feira" className="skeleton">
@@ -186,6 +196,7 @@ export function Skeleton() {
     </main>
   );
 }
+
 export function LoadingIndicator() {
   return (
     <div role="status" className="processing">
@@ -195,6 +206,7 @@ export function LoadingIndicator() {
     </div>
   );
 }
+
 export const categories: Record<string, string> = {
   Hortifruti: "carrot",
   Padaria: "bread",
@@ -203,7 +215,8 @@ export const categories: Record<string, string> = {
   Pescados: "fish",
   Limpeza: "clean",
 };
-export function CategoryChip({ name }: { name: string }) {
+
+function CategoryChip({ name }: { name: string }) {
   return (
     <>
       <Art name={categories[name] ?? "bag"} />
@@ -211,6 +224,7 @@ export function CategoryChip({ name }: { name: string }) {
     </>
   );
 }
+
 export function RadioGroup({
   value,
   select,

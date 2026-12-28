@@ -1,4 +1,5 @@
 import { appName } from "@/lib/config";
+
 export default function manifest() {
   return {
     name: appName,

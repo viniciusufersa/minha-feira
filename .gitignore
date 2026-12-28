@@ -1,4 +1,5 @@
 node_modules/
+/AGENTS.md
 .next/
 .vercel/
 .env*
@@ -26,3 +27,4 @@ backups/
 /*.png
 .DS_Store
 Thumbs.db
+/docs/auditoria-publicacao.md

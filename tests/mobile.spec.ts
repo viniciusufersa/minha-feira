@@ -1,5 +1,5 @@
-import { test, expect, devices, webkit, chromium } from "@playwright/test";
 import type { Locator } from "@playwright/test";
+import { chromium, devices, expect, test, webkit } from "@playwright/test";
 
 async function verifyStepper(step: Locator) {
   const aligned = await step.evaluate((element) => {

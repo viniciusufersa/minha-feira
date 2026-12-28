@@ -1,6 +1,7 @@
+import type { FullConfig } from "@playwright/test";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
-import type { FullConfig } from "@playwright/test";
+
 export default async function start(config: FullConfig) {
   const url = new URL(config.projects[0].use.baseURL!);
   const server = spawn(

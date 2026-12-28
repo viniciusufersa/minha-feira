@@ -1,15 +1,16 @@
-import { useState } from "react";
-import { Copy, Plus, Trash2, Pencil } from "lucide-react";
 import {
   type ShoppingList,
   type ShoppingListItem,
+  brl,
   decimal,
   fmt,
-  brl,
 } from "@/lib/domain";
-import { EmptyState, Art, Confirm } from "./ui/feedback";
+import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { Button } from "./ui/button";
-import { CurrencyInput, Form, Field, QuantityStepper } from "./ui/forms";
+import { Art, Confirm, EmptyState } from "./ui/feedback";
+import { CurrencyInput, Form, Input, QuantityStepper } from "./ui/forms";
+
 export function Lists({
   lists,
   edit,
@@ -19,53 +20,53 @@ export function Lists({
   edit: (list?: ShoppingList) => void;
   replace: (lists: ShoppingList[]) => void;
 }) {
+  const createButton = (
+    <Button onClick={() => edit()}>
+      <Plus />
+      Nova lista
+    </Button>
+  );
   return (
     <>
-      {lists.length > 0 && (
-        <Button onClick={() => edit()}>
-          <Plus />
-          Nova lista
-        </Button>
-      )}
-      {!lists.length && (
+      {lists.length > 0 ? (
+        createButton
+      ) : (
         <EmptyState
           art="notes"
           title="O que está faltando?"
           note="Anote os produtos e marque cada um durante a feira."
         >
-          <Button onClick={() => edit()}>
-            <Plus />
-            Nova lista
-          </Button>
+          {createButton}
         </EmptyState>
       )}
-      {lists.map((l) => (
-        <div className="row list-row" key={l.id}>
+      {lists.map((list) => (
+        <div className="row list-row" key={list.id}>
           <Art name="list" />
-          <button className="grow" onClick={() => edit(l)}>
-            {l.name}
+          <button className="grow" onClick={() => edit(list)}>
+            {list.name}
             <small>
-              {l.entries.length} {l.entries.length === 1 ? "item" : "itens"}
-              {l.entries.length
+              {list.entries.length}{" "}
+              {list.entries.length === 1 ? "item" : "itens"}
+              {list.entries.length
                 ? " · " +
-                  l.entries
+                  list.entries
                     .slice(0, 2)
                     .map((e) => e.name.slice(0, 20))
                     .join(", ") +
-                  (l.entries.length > 2 ? "…" : "")
+                  (list.entries.length > 2 ? "…" : "")
                 : ""}
             </small>
           </button>
           <Button
             variant="ghost"
-            aria-label={"Duplicar " + l.name}
+            aria-label={"Duplicar " + list.name}
             onClick={() =>
               replace([
                 ...lists,
                 {
-                  ...l,
+                  ...list,
                   id: crypto.randomUUID(),
-                  name: l.name.slice(0, 150) + " (cópia)",
+                  name: list.name.slice(0, 150) + " (cópia)",
                 },
               ])
             }
@@ -73,9 +74,9 @@ export function Lists({
             <Copy />
           </Button>
           <Confirm
-            label={"Excluir " + l.name}
-            title={"Excluir " + l.name + "?"}
-            accept={() => replace(lists.filter((a) => a.id !== l.id))}
+            label={"Excluir " + list.name}
+            title={"Excluir " + list.name + "?"}
+            accept={() => replace(lists.filter((a) => a.id !== list.id))}
           >
             <Trash2 />
           </Confirm>
@@ -84,16 +85,17 @@ export function Lists({
     </>
   );
 }
+
 export function ListEditor({
   list,
   commit,
 }: {
   list?: ShoppingList;
-  commit: (l: ShoppingList) => Promise<void>;
+  commit: (list: ShoppingList) => Promise<void>;
 }) {
-  const [entries, set] = useState(list?.entries ?? []),
-    [entry, edit] = useState<ShoppingListItem | null>();
-  const [name, rename] = useState(list?.name ?? "");
+  const [entries, setEntries] = useState(list?.entries ?? []);
+  const [entry, edit] = useState<ShoppingListItem | null>();
+  const [name, setName] = useState(list?.name ?? "");
   if (entry !== undefined)
     return (
       <>
@@ -112,7 +114,7 @@ export function ListEditor({
             };
             if (!next.name || !next.qty)
               throw Error("Informe nome e quantidade positiva.");
-            set(
+            setEntries(
               entry
                 ? entries.map((e) => (e.id === entry.id ? next : e))
                 : [...entries, next],
@@ -120,7 +122,7 @@ export function ListEditor({
             edit(undefined);
           }}
         >
-          <Field
+          <Input
             title="Nome do item"
             name="name"
             required
@@ -135,12 +137,12 @@ export function ListEditor({
                 name="estimate"
                 defaultValue={fmt(entry?.estimate)}
               />
-              <Field
+              <Input
                 title="Categoria"
                 name="category"
                 defaultValue={entry?.category}
               />
-              <Field
+              <Input
                 title="Observação"
                 name="note"
                 defaultValue={entry?.note}
@@ -161,11 +163,11 @@ export function ListEditor({
         commit({ name, entries, id: list?.id ?? crypto.randomUUID() })
       }
     >
-      <Field
+      <Input
         title="Nome da lista"
         value={name}
         required
-        onChange={(e) => rename(e.target.value)}
+        onChange={(e) => setName(e.target.value)}
       />
       <div className="list-items">
         {entries.map((e) => (
@@ -186,7 +188,7 @@ export function ListEditor({
             <Button
               variant="ghost"
               aria-label="Excluir item"
-              onClick={() => set(entries.filter((a) => a !== e))}
+              onClick={() => setEntries(entries.filter((a) => a !== e))}
             >
               <Trash2 />
             </Button>

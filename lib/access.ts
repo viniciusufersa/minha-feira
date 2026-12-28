@@ -1,5 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+
 export const lifetime = 8 * 3600;
+
 export function sameOrigin(req: Request) {
   const origin = req.headers.get("origin"),
     url = new URL(req.url);
@@ -10,14 +12,17 @@ export function sameOrigin(req: Request) {
     ["same-origin", "none", null].includes(req.headers.get("sec-fetch-site"))
   );
 }
+
 function equal(a: string, b: string) {
   const x = Buffer.from(a),
     y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);
 }
+
 export function bearer(req: Request, token: string) {
   return equal(req.headers.get("authorization") ?? "", "Bearer " + token);
 }
+
 export function ticket(token: string, expires: number) {
   return (
     expires +
@@ -27,6 +32,7 @@ export function ticket(token: string, expires: number) {
       .digest("base64url")
   );
 }
+
 export function allowed(req: Request, token: string) {
   if (!sameOrigin(req)) return false;
   if (bearer(req, token)) return true;

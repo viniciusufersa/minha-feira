@@ -1,6 +1,7 @@
 <div align="center">
   <img src="public/basket.png" width="96" alt="Cesta de feira em pixel art" />
   <h1>Minha Feira</h1>
+  <p>v1.0.2</p>
   <p>Aplicativo web instalável para acompanhar compras de supermercado.</p>
   <p><a href="https://minha-feira-xi.vercel.app"><strong>Abrir aplicativo ↗</strong></a> · <a href="#execução-local">Executar localmente</a> · <a href="#arquitetura">Arquitetura</a></p>
 </div>
@@ -121,4 +122,3 @@ Os testes de navegador requerem Google Chrome, WebKit e a porta 3423 livre. O se
 - [Arquitetura](docs/engenharia/arquitetura.md) e [design](docs/engenharia/design.md)
 - [Segurança e controle de consumo](docs/engenharia/seguranca.md)
 - [Validação do reconhecimento](docs/validacao/reconhecimento-v0.4.md) e [testes](docs/validacao/testes-v1.0.md)
-- [Auditoria para publicação](docs/auditoria-publicacao.md)

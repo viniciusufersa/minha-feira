@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
 import { importData, type Data } from "@/lib/domain";
+import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { Confirm, InlineAlert } from "./ui/feedback";
-import { Field, Form, FilePicker } from "./ui/forms";
+import { FilePicker, Form, Input } from "./ui/forms";
+
 export async function scannerSession(code?: string) {
   try {
     const response = await fetch("/api/session", {
@@ -22,6 +23,7 @@ export async function scannerSession(code?: string) {
     );
   }
 }
+
 export function Settings({
   data,
   commit,
@@ -29,8 +31,8 @@ export function Settings({
   data: Data;
   commit: (d: Data) => Promise<void>;
 }) {
-  const [restore, set] = useState<Data>(),
-    [error, report] = useState("");
+  const [restore, setRestore] = useState<Data>();
+  const [error, report] = useState("");
   function download() {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
@@ -53,13 +55,13 @@ export function Settings({
         }}
       >
         <h3>Preferências de compra</h3>
-        <Field
+        <Input
           title="Mercado habitual"
           name="store"
           defaultValue={data.preferences.defaultStore}
         />
         <h3>Reconhecimento visual</h3>
-        <Field
+        <Input
           title="Código privado do scanner"
           type="password"
           name="token"
@@ -100,12 +102,12 @@ export function Settings({
         onChange={async (e) => {
           const file = e.target.files?.[0];
           e.target.value = "";
-          set(undefined);
+          setRestore(undefined);
           report("");
           if (!file) return;
           try {
             if (file.size > 20000000) throw Error();
-            set(importData(JSON.parse(await file.text())));
+            setRestore(importData(JSON.parse(await file.text())));
           } catch {
             report("Backup inválido, incompatível ou maior que 20 MB.");
           }
@@ -137,13 +139,14 @@ export function Settings({
         </>
       )}
       <h3>Informações do aplicativo</h3>
-      <small>Minha Feira · v1.0.1 · Dados neste dispositivo</small>
+      <small>Minha Feira · v1.0.2 · Dados neste dispositivo</small>
     </div>
   );
 }
+
 export function Updates() {
-  const [worker, set] = useState<ServiceWorker>(),
-    [message, report] = useState("");
+  const [worker, setWorker] = useState<ServiceWorker>();
+  const [message, report] = useState("");
   useEffect(() => {
     try {
       sessionStorage.removeItem("scanner");
@@ -159,14 +162,17 @@ export function Updates() {
       return;
     navigator.serviceWorker
       .register("/sw.js")
-      .then((reg) => {
-        if (reg.waiting) set(reg.waiting);
-        reg.onupdatefound = () => {
-          const w = reg.installing;
-          if (w)
-            w.onstatechange = () => {
-              if (w.state === "installed" && navigator.serviceWorker.controller)
-                set(w);
+      .then((registration) => {
+        if (registration.waiting) setWorker(registration.waiting);
+        registration.onupdatefound = () => {
+          const installingWorker = registration.installing;
+          if (installingWorker)
+            installingWorker.onstatechange = () => {
+              if (
+                installingWorker.state === "installed" &&
+                navigator.serviceWorker.controller
+              )
+                setWorker(installingWorker);
             };
         };
       })

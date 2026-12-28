@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 test("should_activate_update_and_reopen_offline_when_worker_is_waiting", async ({
   page,
   context,

@@ -1,24 +1,25 @@
-import { allowed, ticket } from "../lib/access";
+import sharp from "sharp";
+import { afterEach, expect, it, vi } from "vitest";
+import { POST } from "../app/api/scan/route";
 import { POST as signIn, DELETE as signOut } from "../app/api/session/route";
-import { reserve } from "../lib/quota";
-import { it, expect, afterEach, vi } from "vitest";
+import { allowed, ticket } from "../lib/access";
 import {
   backup,
-  timestamps,
-  localDay,
-  importData,
   change,
   decimal,
+  importData,
+  localDay,
   prices,
   recognition,
   subtotal,
+  timestamps,
   total,
   warning,
-  type ShoppingSession,
   type ShoppingItem,
+  type ShoppingSession,
 } from "../lib/domain";
-import { POST } from "../app/api/scan/route";
-import sharp from "sharp";
+import { reserve } from "../lib/quota";
+
 const id = () => crypto.randomUUID();
 const item: ShoppingItem = {
   id: id(),
@@ -132,6 +133,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
+
 function send(body: unknown, valid = true, token = id()) {
   vi.stubEnv("SCAN_LOCAL_ONLY", "1");
   vi.stubEnv("GEMINI_API_KEY", id());
@@ -233,6 +235,7 @@ it("should_preserve_known_times_when_migrating_v2", () => {
     }),
   ).toThrow();
 });
+
 function answer(value: unknown, finishReason = "STOP") {
   return Response.json({
     candidates: [
@@ -240,6 +243,7 @@ function answer(value: unknown, finishReason = "STOP") {
     ],
   });
 }
+
 async function sample() {
   return (await sharp("public/apple.png").jpeg().toBuffer()).toString("base64");
 }

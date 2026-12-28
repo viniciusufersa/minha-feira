@@ -1,55 +1,74 @@
-import { useState } from "react";
+import {
+  type ShoppingSession,
+  brl,
+  dayLabel,
+  subtotal,
+  total,
+} from "@/lib/domain";
 import { ChevronRight, Copy } from "lucide-react";
-import { type ShoppingSession, brl, total, subtotal } from "@/lib/domain";
+import { useState } from "react";
 import { Measure } from "./Cart";
 import { Button } from "./ui/button";
+import { DatePicker } from "./ui/DatePicker";
 import { EmptyState } from "./ui/feedback";
-import { dayLabel } from "@/lib/domain";
-import { Select, SearchField, DatePicker } from "./ui/forms";
-const date = (s: ShoppingSession) => dayLabel(s.purchaseDate);
+import { SearchField, Select } from "./ui/forms";
+
+const date = (session: ShoppingSession) => dayLabel(session.purchaseDate);
+
+function monthLabel(month: string) {
+  return new Date(month + "-01T12:00").toLocaleDateString("pt-BR", {
+    month: "long",
+    year: "numeric",
+  });
+}
+
 export function History({
   sessions,
   open,
   recent = false,
 }: {
   sessions: ShoppingSession[];
-  open: (s: ShoppingSession) => void;
+  open: (session: ShoppingSession) => void;
   recent?: boolean;
 }) {
-  const [query, search] = useState(""),
-    [month, filter] = useState("");
+  const [query, search] = useState("");
+  const [month, filter] = useState("");
   const ordered = [...sessions].sort((a, b) =>
     b.purchaseDate.localeCompare(a.purchaseDate),
   );
   const months = Array.from(
-    new Set(ordered.map((s) => s.purchaseDate.slice(0, 7))),
+    new Set(ordered.map((session) => session.purchaseDate.slice(0, 7))),
   );
   const results = ordered.filter(
-    (s) =>
-      [s.store, ...s.items.map((i) => i.name)]
+    (session) =>
+      [session.store, ...session.items.map((item) => item.name)]
         .join(" ")
         .toLowerCase()
         .includes(query.toLowerCase()) &&
-      (!month || s.purchaseDate.slice(0, 7) === month),
+      (!month || session.purchaseDate.slice(0, 7) === month),
   );
-  const current = month || results[0]?.purchaseDate.slice(0, 7);
-  const rows = results.filter((s) => s.purchaseDate.startsWith(current));
+  const currentMonth = month || results[0]?.purchaseDate.slice(0, 7);
+  const monthlyPurchases = results.filter((session) =>
+    session.purchaseDate.startsWith(currentMonth),
+  );
   return (
     <>
       {" "}
-      {!recent && rows.length > 0 && (
+      {!recent && monthlyPurchases.length > 0 && (
         <section className="month">
           <span>
-            {new Date(current + "-01T12:00").toLocaleDateString("pt-BR", {
-              month: "long",
-              year: "numeric",
-            })}
+            {monthLabel(currentMonth)}
             <small>
-              {rows.length} {rows.length === 1 ? "compra" : "compras"}
+              {monthlyPurchases.length}{" "}
+              {monthlyPurchases.length === 1 ? "compra" : "compras"}
               {query ? " na busca" : ""}
             </small>
           </span>
-          <strong>{brl(rows.reduce((sum, s) => sum + s.paid!, 0))}</strong>
+          <strong>
+            {brl(
+              monthlyPurchases.reduce((sum, session) => sum + session.paid!, 0),
+            )}
+          </strong>
         </section>
       )}
       {!recent && (
@@ -61,12 +80,9 @@ export function History({
             onChange={(e) => filter(e.target.value)}
           >
             <option value="">Todos os meses</option>
-            {months.map((m) => (
-              <option key={m} value={m}>
-                {new Date(m + "-01T12:00").toLocaleDateString("pt-BR", {
-                  month: "long",
-                  year: "numeric",
-                })}
+            {months.map((month) => (
+              <option key={month} value={month}>
+                {monthLabel(month)}
               </option>
             ))}
           </Select>
@@ -89,22 +105,32 @@ export function History({
           />
         </div>
       )}
-      {results.map((s, k) => (
-        <div key={s.id}>
-          {!recent && s.purchaseDate !== results[k - 1]?.purchaseDate && (
-            <h3 className="group-date">{date(s)}</h3>
-          )}
-          <button key={s.id} className="row w-full" onClick={() => open(s)}>
+      {results.map((session, index) => (
+        <div key={session.id}>
+          {!recent &&
+            session.purchaseDate !== results[index - 1]?.purchaseDate && (
+              <h3 className="group-date">{date(session)}</h3>
+            )}
+          <button
+            key={session.id}
+            className="row w-full"
+            onClick={() => open(session)}
+          >
             <span className="receipt" />
             <span className="grow">
-              {s.store || "Feira"}
+              {session.store || "Feira"}
               <small>
-                {recent ? date(s) + " · " : s.payment ? s.payment + " · " : ""}{" "}
-                {s.items.length} {s.items.length === 1 ? "produto" : "produtos"}
+                {recent
+                  ? date(session) + " · "
+                  : session.payment
+                    ? session.payment + " · "
+                    : ""}{" "}
+                {session.items.length}{" "}
+                {session.items.length === 1 ? "produto" : "produtos"}
               </small>
             </span>
-            <span className={s.paid! > 9999999 ? "big-price" : "price"}>
-              {brl(s.paid!)}
+            <span className={session.paid! > 9999999 ? "big-price" : "price"}>
+              {brl(session.paid!)}
             </span>
             <ChevronRight size={18} />
           </button>
@@ -113,8 +139,9 @@ export function History({
     </>
   );
 }
+
 export function Receipt({
-  session: s,
+  session,
   copy,
   correct,
 }: {
@@ -122,21 +149,21 @@ export function Receipt({
   correct: (day: string) => void;
   copy?: () => void;
 }) {
-  const sum = total(s.items);
-  const [day, set] = useState(s.purchaseDate);
+  const sum = total(session.items);
+  const [day, setDay] = useState(session.purchaseDate);
   return (
     <>
       <article className="ticket">
         <p>
-          {date(s)} · {s.payment || "Pagamento não informado"}
+          {date(session)} · {session.payment || "Pagamento não informado"}
         </p>
-        {s.items.map((i) => (
-          <div className="row" key={i.id}>
+        {session.items.map((item) => (
+          <div className="row" key={item.id}>
             <span className="grow">
-              {i.name} {i.brand} {i.pack}
-              <Measure item={i} />
+              {item.name} {item.brand} {item.pack}
+              <Measure item={item} />
             </span>
-            {brl(subtotal(i))}
+            {brl(subtotal(item))}
           </div>
         ))}
         <div className="totals">
@@ -144,15 +171,15 @@ export function Receipt({
             Estimativa <span>{brl(sum)}</span>
           </p>
           <h3>
-            Pago <span>{brl(s.paid!)}</span>
+            Pago <span>{brl(session.paid!)}</span>
           </h3>
           <p>
-            Diferença <span>{brl(s.paid! - sum)}</span>
+            Diferença <span>{brl(session.paid! - sum)}</span>
           </p>
           <small>
-            {s.paid === sum
+            {session.paid === sum
               ? "Valor igual à estimativa"
-              : s.paid! > sum
+              : session.paid! > sum
                 ? "Acima da estimativa"
                 : "Abaixo da estimativa"}
           </small>
@@ -160,14 +187,14 @@ export function Receipt({
       </article>
       <details className="extra my-4">
         <summary>Data e horários</summary>
-        <DatePicker initial={day} change={set} />
-        {day !== s.purchaseDate && (
+        <DatePicker initial={day} change={setDay} />
+        {day !== session.purchaseDate && (
           <Button onClick={() => correct(day)}>Corrigir data</Button>
         )}
         {Object.entries({
-          Criação: s.createdAt,
-          Início: s.startedAt,
-          Conclusão: s.finishedAt,
+          Criação: session.createdAt,
+          Início: session.startedAt,
+          Conclusão: session.finishedAt,
         }).map(([label, time]) => (
           <small key={label}>
             {label} ·{" "}
